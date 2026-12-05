@@ -10,14 +10,30 @@ instruments, and the sites are Thermo Fisher locations, not customers.
 
 ## The idea in one picture
 
-```
-  CSV files        BRONZE              SILVER                   GOLD
-  (landing)  --->  bronze.readings --> silver.microscope   -->  gold.vacuum_health_product --> dashboard
-                                       silver.beam_column
-                                       silver.pressure
+```mermaid
+flowchart LR
+    files[/"CSV files<br/>in the landing zone"/]
 
-  as delivered     raw, complete,      trusted, each fact       a data product: built for
-                   traceable           stored once, checked     one consumer, ready to use
+    subgraph bronze["BRONZE: raw, complete, traceable"]
+        readings[readings]
+    end
+
+    subgraph silver["SILVER: trusted, each fact stored once, checked"]
+        microscope[microscope]
+        beam_column[beam_column]
+        pressure[pressure]
+    end
+
+    subgraph gold["GOLD: a data product, built for one consumer"]
+        product[vacuum_health_product]
+    end
+
+    dashboard(["Vacuum health<br/>dashboard"])
+
+    files -- "Auto Loader" --> readings
+    readings --> microscope & beam_column & pressure
+    microscope & beam_column & pressure --> product
+    product --> dashboard
 ```
 
 ## The concepts it demonstrates
