@@ -36,6 +36,20 @@ flowchart LR
     product --> dashboard
 ```
 
+## What each layer holds
+
+| Table | Contents |
+|-------|----------|
+| `bronze.readings` | Every delivered row, unchanged, with the file it came from and when it arrived |
+| `silver.microscope` | One row per microscope: serial number, model, site |
+| `silver.beam_column` | One row per electron or ion column, linked to its microscope |
+| `silver.pressure` | One row per valid pressure reading, always in pascal |
+| `gold.vacuum_health_product` | Per microscope, beam type and hour: lowest and highest pressure, number of readings, number of suspicious readings |
+
+Four quality rules guard `silver.pressure`. Readings with no column serial number, an unknown
+unit, or a pressure of zero or less are left out of silver; they remain in bronze. Readings above
+an illustrative limit of 1e-4 Pa are kept and counted as suspicious.
+
 ## The concepts it demonstrates
 
 - **Medallion architecture.** Data improves step by step: raw (bronze), trusted (silver), ready
@@ -56,88 +70,31 @@ flowchart LR
   trigger and the dashboard are declared in this project, called a bundle, and deployed with one
   command. The setup is repeatable, reviewable and under version control.
 
-The pipeline is `src/transformations/vacuum.py`. Everything else is deployment configuration.
+## What is in this project
 
-## Before you deploy
+| Path | What it is |
+|------|------------|
+| `src/transformations/vacuum.py` | The pipeline: all five tables, bronze to gold |
+| `src/dashboards/vacuum_health.lvdash.json` | The dashboard: one chart of peak pressure per hour |
+| `resources/vacuum.pipeline.yml` | The schemas, the landing zone and the pipeline |
+| `resources/vacuum.job.yml` | The trigger that starts the pipeline when a file arrives |
+| `resources/vacuum.dashboard.yml` | The dashboard's deployment settings |
+| `databricks.yml` | The bundle: name, variables and deployment target |
+| `data/` | Three sample deliveries: a morning of history and two later files, the last with faulty readings |
+| `walkthrough.md` | The presenter's guide: preparation, running order and expected results |
 
-- The catalog `demonstrator` exists, and you may create schemas in it.
-- Serverless pipelines are enabled, and you may create pipelines, jobs and dashboards.
-- A SQL warehouse named `Serverless Starter Warehouse` exists. If yours has another name, deploy
-  with `--var warehouse_id=<id>`.
-- A recent Databricks CLI, logged in to the right workspace. To be safe, pin the workspace URL in
-  `databricks.yml` (see the commented lines there).
-- In Git Bash on Windows, run `export MSYS_NO_PATHCONV=1` first, or the `dbfs:/Volumes/...` paths
-  below get rewritten. Uploading in the UI (Catalog > `demonstrator` > `bronze` > `landing`) also works.
+## Deploy and run
 
-## Deploy and prepare (before the audience arrives)
+The catalog `demonstrator` and a SQL warehouse must already exist; the bundle creates
+everything else.
 
 ```bash
-databricks bundle validate
 databricks bundle deploy
-
-# Load the morning's history. Do not start the pipeline by hand; the files start it.
-LANDING=dbfs:/Volumes/demonstrator/bronze/landing
-databricks fs cp data/vacuum_history.csv $LANDING/
-databricks fs cp data/vacuum_0900.csv $LANDING/
+databricks fs cp data/vacuum_history.csv dbfs:/Volumes/demonstrator/bronze/landing/
 ```
 
-Deploy at least 15 minutes ahead. Wait until the pipeline update has completed, then open the
-`Vacuum health` dashboard: every line is flat, except the Glacios, which is slowly creeping up.
-
-## The live demo
-
-```bash
-databricks fs cp data/vacuum_1000.csv $LANDING/     # or drag the file into the volume in the UI
-```
-
-Expect 2 to 5 minutes from upload to updated tables: the trigger checks about once a minute, then
-serverless compute starts, then the update runs. Use that time to explain; see the running order.
-
-| Time | What to show and say |
-|------|----------------------|
-| 0:00 | The dashboard. "The Glacios is drifting. Will our service team see a problem before the customer phones?" |
-| 0:45 | `data/vacuum_1000.csv`. Point at three rows: a reading of 0 (gauge switched off), a reading with no column serial number, and 4e-4 Pa on the Glacios. "What should happen to each?" |
-| 1:30 | Drop the file into the landing zone. "That is the last thing I touch." |
-| 1:45 | While it runs: the picture above, then `vacuum.py`. Three blocks, one per layer. Read one quality rule aloud. |
-| 3:30 | Still waiting: compare `bronze.readings` and `silver.pressure` for the Talos. Raw, it looks a hundred times better than the Krios; it just reports in millibar. |
-| 4:30 | The job `vacuum_on_file_arrival`: the run was started by the file. |
-| 5:00 | The pipeline. See the talking points below. |
-| 6:15 | Refresh the dashboard. The Glacios line jumps. |
-| 7:15 | Catalog > `gold.vacuum_health_product` > Lineage: every number traces back to a file. |
-| 8:00 | `databricks.yml` and `resources/`: "all of this is one command, in version control." |
-
-What to point out in the pipeline:
-
-1. **Event-driven.** Nobody started the run; the arriving file did.
-2. **The graph.** Nobody wrote the order of execution; it follows from the table definitions.
-3. **Incremental ingestion.** This run loaded 8 new rows into bronze, not all 61.
-4. **One unit.** The Talos reports in millibar; `silver.pressure` holds pascal only.
-5. **Stored once.** The Helios DualBeam is one microscope with two columns, electron and ion.
-   `silver.beam_column` holds each column once, however many readings it has.
-6. **Data quality.** On `silver.pressure`, this run drops 2 readings (the zero reading and the one
-   with no column serial number) and counts 1 as suspicious (4e-4 Pa on the Glacios) while keeping
-   it, because it might be real. Nothing is lost: the dropped rows are still in `bronze.readings`.
-   The row with no serial number is also rejected from `silver.beam_column`.
-7. **Data product.** `gold.vacuum_health_product` joins the model back into one table. The
-   suspicious reading is visible to the consumer: the Glacios at 10:00 shows a peak of 4e-4 Pa and
-   `suspicious_readings = 1`.
-
-Close with: "One file arrived. Nobody pressed anything. Minutes later it is on the service
-dashboard, bad readings removed, units reconciled, and every number traceable to its file."
-
-## Rehearsing and resetting
-
-Auto Loader remembers every file it has loaded, so uploading the same file again loads nothing.
-To run the demo again, start from scratch:
-
-```bash
-databricks bundle destroy
-databricks bundle deploy
-```
-
-To rehearse without waiting for the trigger, pause the job (Jobs & Pipelines >
-`vacuum_on_file_arrival` > Pause) and start the pipeline with `databricks bundle run vacuum_telemetry`
-once at least one file is in the landing zone. Do not use this live; it removes the event-driven point.
+Copying a file into the landing zone starts the pipeline. `databricks bundle destroy` removes
+everything again. Prerequisites, the demo itself and troubleshooting are in `walkthrough.md`.
 
 ## What a production version would add
 
