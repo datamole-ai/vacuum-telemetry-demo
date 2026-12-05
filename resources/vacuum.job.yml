@@ -1,0 +1,16 @@
+# The trigger: a file arriving in the landing zone starts the pipeline.
+
+resources:
+  jobs:
+    vacuum_on_file_arrival:
+      name: vacuum_on_file_arrival
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/${resources.volumes.landing.name}/
+      queue:
+        enabled: true # a file that arrives during a run waits for it, instead of being skipped
+      tasks:
+        - task_key: run_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.vacuum_telemetry.id}

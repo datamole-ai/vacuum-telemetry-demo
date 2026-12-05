@@ -1,0 +1,8 @@
+# The consumer: a dashboard that reads the gold data product and nothing else.
+
+resources:
+  dashboards:
+    vacuum_health:
+      display_name: Vacuum health
+      file_path: ../src/dashboards/vacuum_health.lvdash.json
+      warehouse_id: ${var.warehouse_id}

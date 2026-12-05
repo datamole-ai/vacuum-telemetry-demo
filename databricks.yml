@@ -1,0 +1,26 @@
+# The bundle: everything the demo needs in Databricks, declared as code.
+# `databricks bundle deploy` creates or updates all of it; nothing is set up by hand.
+
+bundle:
+  name: vacuum_telemetry_demo
+
+include:
+  - resources/*.yml
+
+# Settings that differ between environments are variables, not hard-coded values.
+variables:
+  catalog:
+    description: Unity Catalog catalog the demo is deployed into. It must already exist.
+    default: demonstrator
+  warehouse_id:
+    description: SQL warehouse that runs the dashboard queries.
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+# One target here; a real project adds test and production targets that reuse the same code.
+targets:
+  demo:
+    default: true
+    # Pin the workspace so the demo cannot be deployed to the wrong one:
+    # workspace:
+    #   host: https://<your-workspace-url>

@@ -1,0 +1,70 @@
+{
+  "datasets": [
+    {
+      "name": "vacuum_health",
+      "displayName": "Vacuum health product",
+      "queryLines": [
+        "SELECT\n",
+        "  hour,\n",
+        "  concat(microscope_model, ' ', microscope_serial, ' (', beam_type, ')') AS instrument,\n",
+        "  max_pressure_pa,\n",
+        "  suspicious_readings\n",
+        "FROM demonstrator.gold.vacuum_health_product\n",
+        "ORDER BY hour\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Vacuum health",
+      "layout": [
+        {
+          "widget": {
+            "name": "peak_pressure",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "vacuum_health",
+                  "fields": [
+                    { "name": "hour", "expression": "`hour`" },
+                    { "name": "instrument", "expression": "`instrument`" },
+                    { "name": "max_pressure_pa", "expression": "`max_pressure_pa`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "hour",
+                  "scale": { "type": "temporal" },
+                  "displayName": "Hour"
+                },
+                "y": {
+                  "fieldName": "max_pressure_pa",
+                  "scale": { "type": "quantitative" },
+                  "displayName": "Peak pressure (Pa)"
+                },
+                "color": {
+                  "fieldName": "instrument",
+                  "scale": { "type": "categorical" },
+                  "displayName": "Instrument"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Peak column pressure per hour (synthetic demo data)"
+              }
+            }
+          },
+          "position": { "x": 0, "y": 0, "width": 6, "height": 8 }
+        }
+      ]
+    }
+  ]
+}

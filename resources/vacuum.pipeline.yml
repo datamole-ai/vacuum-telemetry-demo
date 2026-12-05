@@ -1,0 +1,44 @@
+# The data side: three schemas, a landing zone, and the pipeline.
+
+resources:
+  # One schema per layer, so the layer is visible in every table name
+  # (demonstrator.gold.vacuum_health_product). In production, consumers would be given
+  # access to gold only. This demo sets no permissions.
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: bronze
+      comment: Raw data exactly as delivered.
+    silver:
+      catalog_name: ${var.catalog}
+      name: silver
+      comment: Trusted, normalized model of the business.
+    gold:
+      catalog_name: ${var.catalog}
+      name: gold
+      comment: Data products shaped for their consumers.
+
+  # The landing zone: file storage with access control, where instruments deliver files.
+  # In this demo we copy the files in by hand.
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: landing
+      volume_type: MANAGED
+      comment: Landing zone where microscopes drop telemetry CSV files.
+
+  # The pipeline: runs the table definitions in src/transformations.
+  pipelines:
+    vacuum_telemetry:
+      name: vacuum_telemetry
+      serverless: true # no clusters to manage; compute starts on demand
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.bronze.name} # default; tables name their own schema
+      root_path: ../src
+      libraries:
+        - glob:
+            include: ../src/transformations/**
+      configuration:
+        # Passed in as a setting, so the code is the same in every environment.
+        landing_path: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/${resources.volumes.landing.name}
