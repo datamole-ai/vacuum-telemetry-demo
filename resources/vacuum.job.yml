@@ -2,8 +2,8 @@
 
 resources:
   jobs:
-    vacuum_on_file_arrival:
-      name: vacuum_on_file_arrival
+    vacuum_telemetry_trigger:
+      name: vacuum_telemetry_trigger
       trigger:
         pause_status: UNPAUSED
         file_arrival:
