@@ -10,10 +10,6 @@ from pyspark.sql import functions as F
 
 LANDING_PATH = spark.conf.get("landing_path")  # set in resources/vacuum.pipeline.yml
 SUSPICIOUS_PA = 1e-4  # illustrative limit, not a real service limit
-RAW_COLUMNS = (  # everything is read as text: bronze does not interpret the data
-    "measured_at STRING, microscope_serial STRING, microscope_model STRING, site STRING, "
-    "column_serial STRING, beam_type STRING, pressure STRING, unit STRING"
-)
 
 
 # BRONZE: keep everything, change nothing.
@@ -27,7 +23,6 @@ def readings():
         spark.readStream.format("cloudFiles")  # "cloudFiles" = Auto Loader
         .option("cloudFiles.format", "csv")
         .option("header", True)
-        .schema(RAW_COLUMNS)
         .load(LANDING_PATH)
         .select(
             "*",
