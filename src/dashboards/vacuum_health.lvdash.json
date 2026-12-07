@@ -7,7 +7,7 @@
         "SELECT\n",
         "  hour,\n",
         "  concat(microscope_model, ' ', microscope_serial, ' (', beam_type, ')') AS instrument,\n",
-        "  max_pressure_pa,\n",
+        "  max_pressure_pa * 1e6 AS max_pressure_upa,\n",
         "  suspicious_readings\n",
         "FROM demonstrator.gold.vacuum_health_product\n",
         "ORDER BY hour\n"
@@ -30,7 +30,7 @@
                   "fields": [
                     { "name": "hour", "expression": "`hour`" },
                     { "name": "instrument", "expression": "`instrument`" },
-                    { "name": "max_pressure_pa", "expression": "`max_pressure_pa`" }
+                    { "name": "max_pressure_upa", "expression": "`max_pressure_upa`" }
                   ],
                   "disaggregated": true
                 }
@@ -46,9 +46,9 @@
                   "displayName": "Hour"
                 },
                 "y": {
-                  "fieldName": "max_pressure_pa",
+                  "fieldName": "max_pressure_upa",
                   "scale": { "type": "quantitative" },
-                  "displayName": "Peak pressure (Pa)"
+                  "displayName": "Peak pressure (µPa)"
                 },
                 "color": {
                   "fieldName": "instrument",
