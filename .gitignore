@@ -4,3 +4,6 @@ __pycache__/
 # Type stubs for the local editor only (IDE warnings)
 __builtins__.pyi
 typings/
+
+# Private presenter script, kept out of the repository
+walkthrough.md

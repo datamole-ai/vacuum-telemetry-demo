@@ -81,7 +81,6 @@ an illustrative limit of 1e-4 Pa are kept and counted as suspicious.
 | `resources/vacuum.dashboard.yml` | The dashboard's deployment settings |
 | `databricks.yml` | The bundle: name, variables and deployment target |
 | `data/` | Three sample deliveries: a morning of history and two later files, the last with faulty readings |
-| `walkthrough.md` | The presenter's guide: preparation, running order and expected results |
 
 ## Deploy and run
 
@@ -94,7 +93,7 @@ databricks fs cp data/vacuum_history.csv dbfs:/Volumes/demonstrator/bronze/landi
 ```
 
 Copying a file into the landing zone starts the pipeline. `databricks bundle destroy` removes
-everything again. Prerequisites, the demo itself and troubleshooting are in `walkthrough.md`.
+everything again.
 
 ## What a production version would add
 
