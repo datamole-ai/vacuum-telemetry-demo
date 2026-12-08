@@ -1,2 +1,6 @@
 .databricks/
 __pycache__/
+
+# Type stubs for the local editor only (IDE warnings)
+__builtins__.pyi
+typings/
